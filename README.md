@@ -49,6 +49,35 @@ For example, "<kbd>Y</kbd>, <kbd>Y</kbd>" means pressing lowercase <kbd>y</kbd> 
 
 Shortcuts that this extension introduces:
 
+### System Clipboard Integration
+
+This extension supports yanking (copying) to the system clipboard using vim's `+` and `*` registers:
+
+| Command | Action                              |
+| ------- | ----------------------------------- |
+| `"+y`   | Yank selection to system clipboard  |
+| `"*y`   | Yank selection to system clipboard  |
+| `"+yy`  | Yank line to system clipboard       |
+| `"*yy`  | Yank line to system clipboard       |
+
+**Settings:**
+
+You can enable automatic system clipboard integration for all yank operations via the JupyterLab Settings Editor:
+
+1. Go to **Settings** → **Settings Editor** → **Notebook Vim**
+2. Under **System Clipboard Integration**, enable **"Use system clipboard for all yank operations"**
+
+When enabled, all yank operations (even without specifying a register) will also write to the system clipboard. This is equivalent to `set clipboard=unnamedplus` in vim.
+
+**Pasting from System Clipboard:**
+
+To paste from the system clipboard, use <kbd>Ctrl</kbd>+<kbd>V</kbd> (or <kbd>Cmd</kbd>+<kbd>V</kbd> on macOS). The vim `"+p` and `"*p` commands are not currently supported due to browser security restrictions on clipboard read access.
+
+**Browser Compatibility:**
+
+- **Yank to clipboard:** Works on Chrome, Firefox, Edge, and Safari (requires HTTPS or localhost)
+- **Paste from clipboard:** Use <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>V</kbd> (browser native paste)
+
 ### Vim Ex commands
 
 | Command  | Action                     |

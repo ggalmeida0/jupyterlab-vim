@@ -24,10 +24,76 @@ export interface IKeybinding {
   enabled: boolean;
 }
 
+/**
+ * Cursor position helper functions for yank operations
+ */
+function cursorIsBefore(cur1: { line: number; ch: number }, cur2: { line: number; ch: number }): boolean {
+  if (cur1.line < cur2.line) {
+    return true;
+  }
+  if (cur1.line === cur2.line && cur1.ch < cur2.ch) {
+    return true;
+  }
+  return false;
+}
+
+function cursorMin(...args: { line: number; ch: number }[]): { line: number; ch: number } {
+  let cur2: { line: number; ch: number };
+  if (args.length > 2) {
+    cur2 = cursorMin(...args.slice(1));
+  } else {
+    cur2 = args[1];
+  }
+  return cursorIsBefore(args[0], cur2) ? args[0] : cur2;
+}
+
+/**
+ * Generate a yank operator that optionally copies to system clipboard
+ */
+function createYankOperator(
+  registerController: any,
+  unnamedplus: boolean
+): (cm: any, args: any, ranges: any, oldAnchor: any) => any {
+  return function yank(cm: any, args: any, ranges: any, oldAnchor: any): any {
+    const vim = cm.state.vim;
+    const text = cm.getSelection();
+    const endPos = vim.visualMode
+      ? cursorMin(
+          vim.sel.anchor,
+          vim.sel.head,
+          ranges[0].head,
+          ranges[0].anchor
+        )
+      : oldAnchor;
+
+    // Check if we should copy to system clipboard
+    const useUnnamedplus = args.registerName === null && unnamedplus;
+    if (['+', '*'].indexOf(args.registerName) !== -1 || useUnnamedplus) {
+      navigator.clipboard.writeText(text).catch(err => {
+        // This can happen if the user denies clipboard permissions
+        // or if using a browser that doesn't support the Clipboard API
+        console.warn('jupyterlab-vim: Could not copy text to system clipboard:', err);
+      });
+      cm.focus();
+    }
+
+    // Still populate the vim register so internal paste works
+    registerController.pushText(
+      args.registerName,
+      'yank',
+      text,
+      args.linewise,
+      vim.visualBlock
+    );
+    return endPos;
+  };
+}
+
 export namespace VimEditorManager {
   export interface IOptions {
     enabled: boolean;
     userKeybindings: IKeybinding[];
+    unnamedplus: boolean;
   }
 }
 
@@ -49,9 +115,10 @@ export interface ICellContext {
 }
 
 export class VimEditorManager {
-  constructor({ enabled, userKeybindings }: VimEditorManager.IOptions) {
+  constructor({ enabled, userKeybindings, unnamedplus }: VimEditorManager.IOptions) {
     this.enabled = enabled;
     this.userKeybindings = userKeybindings ?? [];
+    this.unnamedplus = unnamedplus ?? false;
   }
 
   async onActiveEditorChanged(
@@ -151,6 +218,13 @@ export class VimEditorManager {
         }
       );
 
+      // Define custom yank operator for system clipboard support
+      const registerController = Vim.getRegisterController();
+      Vim.defineOperator(
+        'yank',
+        createYankOperator(registerController, this.unnamedplus)
+      );
+
       Vim.handleKey(lcm, '<Esc>');
 
       return true;
@@ -164,11 +238,12 @@ export class VimEditorManager {
   private _lastActiveEditor: CodeEditor.IEditor | null = null;
   public enabled: boolean;
   public userKeybindings: IKeybinding[];
+  public unnamedplus: boolean;
 }
 
 export class VimCellManager extends VimEditorManager {
-  constructor({ commands, enabled, userKeybindings }: VimCellManager.IOptions) {
-    super({ userKeybindings, enabled });
+  constructor({ commands, enabled, userKeybindings, unnamedplus }: VimCellManager.IOptions) {
+    super({ userKeybindings, enabled, unnamedplus });
     this._commands = commands;
   }
 

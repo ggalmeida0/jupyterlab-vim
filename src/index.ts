@@ -32,6 +32,7 @@ let enabled = false;
 let enabledInEditors = true;
 let escToCmdMode = true;
 let shiftEscOverrideBrowser = true;
+let unnamedplus = false;
 
 /**
  * Initialization data for the jupyterlab_vim extension.
@@ -120,11 +121,13 @@ async function activateCellVim(
   const cellManager = new VimCellManager({
     commands: app.commands,
     enabled,
-    userKeybindings
+    userKeybindings,
+    unnamedplus
   });
   const editorManager = new VimEditorManager({
     enabled: enabled && enabledInEditors,
-    userKeybindings
+    userKeybindings,
+    unnamedplus
   });
 
   let escBinding: IDisposable | null = null;
@@ -198,13 +201,21 @@ async function activateCellVim(
       ] as boolean;
     }
 
+    const systemClipboard = settings.get('systemClipboard')
+      .composite as PartialJSONObject;
+    if (systemClipboard) {
+      unnamedplus = (systemClipboard['unnamedplus'] as boolean) ?? false;
+    }
+
     app.commands.notifyCommandChanged(TOGGLE_ID);
 
     cellManager.enabled = enabled;
     cellManager.userKeybindings = userKeybindings;
+    cellManager.unnamedplus = unnamedplus;
 
     editorManager.enabled = enabled && enabledInEditors;
     editorManager.userKeybindings = userKeybindings;
+    editorManager.unnamedplus = unnamedplus;
 
     if (enabled) {
       escBinding?.dispose();

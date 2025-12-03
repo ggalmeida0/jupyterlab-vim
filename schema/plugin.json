@@ -318,6 +318,19 @@
         "$ref": "#/definitions/shortcut"
       },
       "default": []
+    },
+    "systemClipboard": {
+      "type": "object",
+      "title": "System Clipboard Integration",
+      "description": "Configure system clipboard behavior for vim yank/paste operations",
+      "properties": {
+        "unnamedplus": {
+          "type": "boolean",
+          "title": "Use system clipboard for all yank operations",
+          "description": "When enabled, all yank operations (even without specifying a register) will also write to the system clipboard. Equivalent to `set clipboard=unnamedplus` in vim.",
+          "default": false
+        }
+      }
     }
   },
   "definitions": {
