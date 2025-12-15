@@ -101,7 +101,6 @@ export class VimEditorManager {
         cm.on('vim-mode-change', () => {
           if (!cm.state.vim) {
             throw Error('CodeMirror vim state not available');
-            return;
           }
           editor.host.dataset.jpVimModeName = cm.state.vim.mode;
         });

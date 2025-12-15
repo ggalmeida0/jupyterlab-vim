@@ -249,7 +249,7 @@ async function activateCellVim(
     },
     (err: Error) => {
       console.error(
-        `Could not load settings, so did not active ${PLUGIN_NAME}: ${err}`
+        `Could not load settings, so did not activate ${PLUGIN_NAME}: ${err}`
       );
     }
   );
